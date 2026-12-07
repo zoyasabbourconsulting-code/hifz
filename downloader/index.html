@@ -248,7 +248,9 @@ function jobHTML(j) {
   const cls = j.status === "error" ? "err" : j.status === "done" ? "ok" : "";
   return `<div class="job"><div class="jt">
     <div class="badge">${j.mode === "audio" ? "♫" : "▶"}</div>
-    <div class="jn"><b title="${esc(j.url)}">${esc(j.title)}</b><small class="${cls}">${esc(sub)}</small></div>
+    <div class="jn"><b title="${esc(j.url)}">${esc(j.title)}</b>
+      ${running && j.current && j.current !== j.title ? `<small style="color:var(--mut);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">▸ ${esc(j.current)}</small>` : ""}
+      <small class="${cls}" ${j.status === "downloading" ? 'dir="ltr" style="display:block;text-align:right"' : ""}>${esc(sub)}</small></div>
     ${running ? `<button class="btn" onclick="act('${j.id}','cancel')" title="إلغاء">✕</button>`
               : `${j.status !== "done" ? `<button class="btn" onclick="act('${j.id}','retry')" title="إعادة">↻</button>` : ""}
                  <button class="btn" onclick="act('${j.id}','remove')" title="شيل من القائمة">🗑</button>`}
@@ -261,13 +263,15 @@ function jobHTML(j) {
       ${j.files.length > 5 ? `<small style="color:var(--mut)">+ ${j.files.length - 5} ملف تاني في الفولدر</small>` : ""}</div>` : ""}
   </div>`;
 }
+let lastHTML = "";
+function setList(h) { if (h !== lastHTML) { $("#list").innerHTML = lastHTML = h; } }  // من غير إعادة رسم كل ثانية
 async function refresh() {
   try {
     const d = await api("/api/jobs");
     $("#s-speed").textContent = (d.speed / 1e6).toFixed(1) + " MB/s";
     $("#s-act").textContent = d.active; $("#s-done").textContent = d.done;
-    $("#list").innerHTML = d.jobs.length ? d.jobs.map(jobHTML).join("") : `<div class="empty">مفيش تنزيلات لسه — الصق لينك فوق ⬆</div>`;
-  } catch { $("#list").innerHTML = `<div class="empty">✘ السيرفر مش شغال — شغّل server.py</div>`; }
+    setList(d.jobs.length ? d.jobs.map(jobHTML).join("") : `<div class="empty">مفيش تنزيلات لسه — الصق لينك فوق ⬆</div>`);
+  } catch { setList(`<div class="empty">✘ البرنامج مش شغال — افتح Termux أو اكتب فيه vd</div>`); }
 }
 setInterval(refresh, 1000); refresh();
 
@@ -286,13 +290,16 @@ $("#save").onclick = async () => {
 };
 $("#upd").onclick = async () => {
   $("#updlog").textContent = "⏳ بيحدّث...";
-  try { const r = await api("/api/update-engine", {}); $("#updlog").textContent = (r.ok ? "✔ " + r.note + "\n\n" : "✘\n") + r.log; }
+  try {
+    const r = await api("/api/update-engine", {}); $("#updlog").textContent = (r.ok ? "✔ " + r.note + "\n\n" : "✘\n") + r.log;
+    if (r.ok) setTimeout(() => api("/api/settings").then(showSet).catch(() => {}), 4000);
+  }
   catch (e) { $("#updlog").textContent = e.message; }
 };
 api("/api/settings").then(showSet).catch(() => {});
 
 // لينك جاي من "مشاركة" (share target) أو ?url=
-const q = new URLSearchParams(location.search).get("url");
+const q = new URLSearchParams(location.search).get("url") || new URLSearchParams(location.search).get("text");
 if (q) { $("#url").value = q; preview(); }
 </script>
 </body>

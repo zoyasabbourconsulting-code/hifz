@@ -14,10 +14,9 @@ import sys
 import threading
 import time
 import uuid
-from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import quote, unquote, urlparse
+from urllib.parse import quote, urlparse
 
 try:
     import yt_dlp
@@ -27,6 +26,7 @@ except ImportError:
 HERE = Path(__file__).resolve().parent
 DATA_FILE = HERE / "data.json"
 HAS_FFMPEG = shutil.which("ffmpeg") is not None
+ALLOWED_HOSTS = {"127.0.0.1", "localhost"}  # بيتوسّع مع --lan
 
 
 def default_download_dir() -> str:
@@ -55,11 +55,14 @@ slots = threading.Semaphore(DEFAULT_SETTINGS["max_parallel"])
 
 # ---------------------------------------------------------------- persistence
 def load_state():
-    global settings, slots
+    global slots
     if DATA_FILE.exists():
         try:
             data = json.loads(DATA_FILE.read_text("utf-8"))
-            settings.update(data.get("settings", {}))
+            saved = data.get("settings", {})
+            if not saved.get("custom_dir"):  # الفولدر الافتراضي يتحسب من جديد كل مرة
+                saved.pop("download_dir", None)
+            settings.update(saved)
             for j in data.get("jobs", []):
                 if j["status"] not in ("done", "error", "cancelled"):
                     j["status"], j["error"] = "error", "اتقطع لما السيرفر اتقفل — دوس إعادة"
@@ -67,6 +70,12 @@ def load_state():
         except Exception as e:  # noqa: BLE001
             print("تعذر قراءة data.json:", e)
     slots = threading.Semaphore(int(settings["max_parallel"]))
+    # تنضيف ملفات مؤقتة لتنزيلات اتشالت من القائمة
+    tmp_root = Path(settings["download_dir"]) / ".tmp"
+    if tmp_root.is_dir():
+        for d in tmp_root.iterdir():
+            if d.name not in jobs:
+                shutil.rmtree(d, ignore_errors=True)
 
 
 def save_state():
@@ -116,7 +125,7 @@ def job_tmp(job):
 
 
 def ydl_options(job):
-    out = "%(playlist_title&{}/|)s%(playlist_autonumber&{:03d} - |)s%(title).150B.%(ext)s"
+    out = "%(playlist_autonumber&{:03d} - |)s%(title).150B.%(ext)s"
     opts = {
         "format": build_format(job["mode"], job["quality"]),
         "paths": {"home": settings["download_dir"], "temp": job_tmp(job)},
@@ -125,6 +134,8 @@ def ydl_options(job):
         "concurrent_fragment_downloads": int(settings["fragments"]),
         "windowsfilenames": True,
         "continuedl": True,
+        # لو عملت إعادة لبلايليست، اللي اتحمّل قبل كده ما يتحمّلش تاني
+        "download_archive": os.path.join(job_tmp(job), "archive.txt"),
         "retries": 10,
         "fragment_retries": 10,
         "ignoreerrors": "only_download",
@@ -143,12 +154,28 @@ def ydl_options(job):
     return opts
 
 
+class PlaylistFolder(yt_dlp.postprocessor.PostProcessor):
+    """بيحط كل فيديو من البلايليست في فولدر باسم البلايليست."""
+    def run(self, info):
+        path, pl = info.get("filepath"), info.get("playlist_title")
+        if path and pl and info.get("n_entries") and os.path.isfile(path):
+            folder = os.path.join(os.path.dirname(path), yt_dlp.utils.sanitize_filename(pl)[:120] or "Playlist")
+            os.makedirs(folder, exist_ok=True)
+            dest = os.path.join(folder, os.path.basename(path))
+            os.replace(path, dest)
+            info["filepath"] = dest
+        return [], info
+
+
 def on_progress(job, d):
     if job.get("_cancel"):
         raise Cancelled()
     info = d.get("info_dict") or {}
     with lock:
-        job["title"] = info.get("title") or job["title"]
+        if info.get("playlist_title"):
+            job["title"], job["current"] = info["playlist_title"], info.get("title")
+        else:
+            job["title"] = info.get("title") or job["title"]
         if info.get("n_entries"):
             job["playlist_count"] = info["n_entries"]
             job["playlist_index"] = info.get("playlist_autonumber") or info.get("playlist_index")
@@ -178,22 +205,28 @@ def on_file_ready(job, path):
             job["completed"] = len(job["files"])
 
 
-def run_job(job_id):
+def run_job(job_id, gen):
     job = jobs[job_id]
     with slots:
-        if job.get("_cancel"):
-            return
+        if job.get("_cancel") or job.get("_gen") != gen:
+            return  # اتلغى، أو اتعمله إعادة وفيه تشغيلة أحدث
         with lock:
             job.update(status="starting", error=None, started=time.time())
         try:
             os.makedirs(settings["download_dir"], exist_ok=True)
+            os.makedirs(job_tmp(job), exist_ok=True)
             with yt_dlp.YoutubeDL(ydl_options(job)) as ydl:
+                ydl.add_post_processor(PlaylistFolder(), when="after_move")
                 rc = ydl.download([job["url"]])
+            if job.get("_cancel"):  # yt-dlp بيبلع استثناء الإلغاء أحياناً
+                raise Cancelled()
             with lock:
-                if job["files"]:
+                if job["files"] and not rc:
                     job["status"] = "done"
-                    if rc:
-                        job["error"] = "بعض العناصر فشلت: " + job.get("_last_error", "")
+                elif job["files"]:  # بلايليست اتحمّل جزء منها
+                    total = job.get("playlist_count") or "?"
+                    job.update(status="error", error=f"اتحمّل {len(job['files'])} من {total} — دوس ↻ إعادة عشان يكمّل "
+                               f"الباقي بس. آخر خطأ: {job.get('_last_error', '')}")
                 else:
                     job.update(status="error", error=job.get("_last_error")
                                or "مفيش ملف اتحمّل — اللينك ممكن يكون خاص أو محتاج تسجيل دخول")
@@ -207,9 +240,16 @@ def run_job(job_id):
         finally:
             with lock:
                 job["finished"] = time.time()
-            if job["status"] != "cancelled":  # الملغي يفضل عشان الاستكمال
+            if job["status"] == "done":  # الملغي/الفاشل يفضل عشان الاستكمال
                 shutil.rmtree(job_tmp(job), ignore_errors=True)
             save_state()
+
+
+def launch(job):
+    job["_gen"] = job.get("_gen", 0) + 1
+    t = threading.Thread(target=run_job, args=(job["id"], job["_gen"]), daemon=True)
+    t.start()
+    return t
 
 
 def start_job(url, mode="video", quality=None, playlist=True):
@@ -222,7 +262,7 @@ def start_job(url, mode="video", quality=None, playlist=True):
     }
     with lock:
         jobs[job["id"]] = job
-    threading.Thread(target=run_job, args=(job["id"],), daemon=True).start()
+    job["_thread"] = launch(job)
     return job
 
 
@@ -257,11 +297,27 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def trusted(self):
+        """يمنع أي موقع تاني مفتوح في المتصفح إنه يبعت أوامر للبرنامج."""
+        host = (self.headers.get("Host") or "").rsplit(":", 1)[0].strip("[]")
+        if host not in ALLOWED_HOSTS:
+            return False
+        if self.command == "POST":
+            ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+            if ctype != "application/json":  # بيجبر المتصفح يعمل فحص CORS، واحنا مش بنسمح بيه
+                return False
+            origin = self.headers.get("Origin")
+            if origin and urlparse(origin).hostname not in ALLOWED_HOSTS:
+                return False
+        return True
+
     def body(self):
         n = int(self.headers.get("Content-Length") or 0)
         return json.loads(self.rfile.read(n) or b"{}") if n else {}
 
     def do_GET(self):
+        if not self.trusted():
+            return self.send_error(403)
         path = urlparse(self.path).path
         if path in ("/", "/index.html"):
             data = (HERE / "index.html").read_bytes()
@@ -297,18 +353,25 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(size))
         self.send_header("Content-Disposition", f"attachment; filename*=UTF-8''{quote(fp.name)}")
         self.end_headers()
-        with fp.open("rb") as f:
-            shutil.copyfileobj(f, self.wfile, 1024 * 1024)
+        try:
+            with fp.open("rb") as f:
+                shutil.copyfileobj(f, self.wfile, 1024 * 1024)
+        except (BrokenPipeError, ConnectionResetError):
+            pass  # المستخدم قفل التحميل من المتصفح
 
     def do_POST(self):
+        if not self.trusted():
+            return self.send_error(403)
         path = urlparse(self.path).path
         try:
             data = self.body()
         except Exception:  # noqa: BLE001
             return self.send_json({"error": "JSON غلط"}, 400)
+        if not isinstance(data, dict):
+            return self.send_json({"error": "JSON غلط"}, 400)
         if path == "/api/info":
             try:
-                self.send_json(probe(data["url"].strip(), data.get("playlist", True)))
+                self.send_json(probe(str(data.get("url", "")).strip(), data.get("playlist", True)))
             except Exception as e:  # noqa: BLE001
                 self.send_json({"error": str(e).replace("ERROR: ", "")[:400]}, 400)
         elif path == "/api/download":
@@ -328,12 +391,20 @@ class Handler(BaseHTTPRequestHandler):
             save_state()
             self.send_json({"ok": True})
         elif path == "/api/settings":
-            self.update_settings(data)
+            try:
+                self.update_settings(data)
+            except (TypeError, ValueError):
+                self.send_json({"error": "قيمة غلط في الإعدادات"}, 400)
         elif path == "/api/update-engine":
             r = subprocess.run([sys.executable, "-m", "pip", "install", "-U", "yt-dlp"],
                                capture_output=True, text=True)
+            busy = any(j["status"] in ("queued", "starting", "downloading", "processing") for j in jobs.values())
+            restart = r.returncode == 0 and not busy
             self.send_json({"ok": r.returncode == 0, "log": (r.stdout + r.stderr)[-1500:],
-                            "note": "أعد تشغيل السيرفر عشان النسخة الجديدة تشتغل"})
+                            "note": "البرنامج بيعيد تشغيل نفسه بالنسخة الجديدة..." if restart
+                            else "النسخة الجديدة هتشتغل بعد ما التنزيلات الحالية تخلص وتعيد تشغيل البرنامج"})
+            if restart:
+                threading.Timer(1.0, restart_self).start()
         else:
             self.send_error(404)
 
@@ -350,7 +421,7 @@ class Handler(BaseHTTPRequestHandler):
             if job["status"] in ("downloading", "processing", "starting", "queued"):
                 return self.send_json({"error": "لسه شغال"}, 409)
             job.update(_cancel=False, status="queued", error=None, percent=0, speed=0)
-            threading.Thread(target=run_job, args=(jid,), daemon=True).start()
+            launch(job)
         elif action == "remove":
             job["_cancel"] = True
             with lock:
@@ -367,7 +438,7 @@ class Handler(BaseHTTPRequestHandler):
                     os.makedirs(d, exist_ok=True)
                 except OSError as e:
                     return self.send_json({"error": f"مش قادر أعمل الفولدر: {e}"}, 400)
-                settings["download_dir"] = d
+                settings["download_dir"], settings["custom_dir"] = d, True
             if "fragments" in data:
                 settings["fragments"] = max(1, min(32, int(data["fragments"])))
             if "max_parallel" in data:
@@ -379,6 +450,28 @@ class Handler(BaseHTTPRequestHandler):
                 settings["default_quality"] = str(data["default_quality"])
         save_state()
         self.send_json({**settings, "ffmpeg": HAS_FFMPEG, "engine": yt_dlp.version.__version__})
+
+
+def lan_names():
+    import socket
+    names = {socket.gethostname()}
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("10.255.255.255", 1))
+        names.add(s.getsockname()[0])
+        s.close()
+    except OSError:
+        pass
+    try:
+        names.update(socket.gethostbyname_ex(socket.gethostname())[2])
+    except OSError:
+        pass
+    return names
+
+
+def restart_self():
+    save_state()
+    os.execv(sys.executable, [sys.executable] + sys.argv)
 
 
 def main():
@@ -395,14 +488,18 @@ def main():
             if job["status"] == "downloading":
                 print(f"\r{job['percent']:5.1f}%  {(job['speed'] or 0)/1e6:6.2f} MB/s  {job['title'][:50]}", end="", flush=True)
             time.sleep(0.5)
+        job["_thread"].join()
         print("\n" + ("✔ اتحمّل في: " + settings["download_dir"] if job["status"] == "done" else "✘ " + str(job["error"])))
         return
 
     host = "0.0.0.0" if a.lan else "127.0.0.1"
+    if a.lan:
+        ALLOWED_HOSTS.update(lan_names())
+    ThreadingHTTPServer.allow_reuse_address = True
     srv = ThreadingHTTPServer((host, a.port), Handler)
     print(f"✔ المحمّل شغال:  http://127.0.0.1:{a.port}")
     if a.lan:
-        print("   (متاح على الشبكة المحلية بعنوان الجهاز ده نفس البورت)")
+        print("   من جهاز تاني افتح: " + "  أو  ".join(f"http://{n}:{a.port}" for n in sorted(lan_names()) if n.count(".") == 3))
     print(f"   الملفات بتتحفظ في: {settings['download_dir']}")
     print(f"   ffmpeg: {'موجود ✔' if HAS_FFMPEG else 'مش موجود — الجودات العالية هتبقى محدودة'}")
     try:
