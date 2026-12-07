@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070b12">
+<title>محمّل الفيديوهات</title>
+<style>
+:root{--bg:#070b12;--card:#111722;--card2:#161d2a;--line:#232c3b;--txt:#eef2f8;--mut:#8b96a8;
+--a1:#22d3ee;--a2:#6366f1;--grad:linear-gradient(110deg,var(--a1),var(--a2));--ok:#34d399;--bad:#f87171;--r:22px}
+body.light{--bg:#f3f5f9;--card:#fff;--card2:#f0f3f8;--line:#e2e7ef;--txt:#101622;--mut:#5d6879}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:radial-gradient(1200px 500px at 80% -10%,#0f1b2e 0,transparent 60%),var(--bg);color:var(--txt);
+font-family:system-ui,"Segoe UI",Tahoma,"Noto Sans Arabic",sans-serif;min-height:100vh;padding-bottom:110px}
+body.light{background:var(--bg)}
+.wrap{max-width:640px;margin:auto;padding:18px 16px}
+header{display:flex;align-items:center;gap:12px;margin:6px 0 18px}
+.logo{width:48px;height:48px;border-radius:50%;border:2px solid var(--txt);display:grid;place-items:center;font-weight:800;font-size:13px}
+header h1{margin:0;font-size:22px}header p{margin:2px 0 0;color:var(--mut);font-size:13px}
+.ver{margin-inline-start:auto;border:1px solid var(--line);border-radius:14px;padding:6px 12px;font-size:12px;color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-bottom:16px}
+.ttl{font-weight:700;margin:0 0 12px;font-size:16px}.sec{color:var(--mut);font-size:13px;margin:22px 4px 8px}
+.row{display:flex;gap:10px;align-items:center}
+.inp{flex:1;display:flex;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:4px 6px 4px 14px}
+.inp textarea{flex:1;background:none;border:0;color:var(--txt);font:inherit;padding:12px 4px;resize:none;height:48px;outline:none;direction:ltr;text-align:right}
+.inp textarea::placeholder{color:var(--mut);direction:rtl}
+.ico{background:none;border:0;color:var(--mut);padding:8px;cursor:pointer;font-size:20px}
+.go{width:62px;height:62px;border-radius:20px;border:0;background:var(--grad);color:#fff;font-size:26px;cursor:pointer;box-shadow:0 8px 24px #22d3ee44}
+.go:disabled{opacity:.5}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{border:1px solid #22d3ee55;background:#22d3ee12;color:var(--a1);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600}
+.chip.v{border-color:#6366f155;background:#6366f112;color:#8b8ff8}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.seg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:4px}
+.seg button{flex:1;border:0;background:none;color:var(--mut);padding:9px;border-radius:10px;font:inherit;cursor:pointer}
+.seg button.on{background:var(--grad);color:#fff;font-weight:700}
+select,.txt{width:100%;background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:14px;padding:11px;font:inherit}
+.tog{display:flex;align-items:center;justify-content:space-between;grid-column:1/-1;color:var(--mut);font-size:14px}
+.sw{position:relative;width:52px;height:30px}.sw input{display:none}
+.sw span{position:absolute;inset:0;background:var(--line);border-radius:30px;transition:.2s}
+.sw span:before{content:"";position:absolute;width:22px;height:22px;top:4px;right:4px;background:#fff;border-radius:50%;transition:.2s}
+.sw input:checked+span{background:var(--grad)}.sw input:checked+span:before{right:26px;background:#0b2530}
+.preview{display:none;gap:12px;margin-top:14px;background:var(--card2);border-radius:16px;padding:10px;align-items:center}
+.preview img{width:110px;height:62px;object-fit:cover;border-radius:10px;background:#000}
+.preview b{display:block;font-size:14px}.preview small{color:var(--mut)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.stat.hi{background:var(--grad);border:0;color:#fff}.stat .n{font-size:22px;font-weight:800;margin:6px 0 2px;direction:ltr;text-align:right}
+.stat small{opacity:.75}
+.lh{display:flex;justify-content:space-between;align-items:center;margin:24px 4px 10px}
+.lh h2{margin:0;font-size:20px}.link{color:var(--mut);background:none;border:0;font:inherit;cursor:pointer}
+.job{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:12px}
+.jt{display:flex;gap:12px;align-items:center}
+.badge{width:48px;height:48px;flex:none;border-radius:50%;background:var(--grad);display:grid;place-items:center;color:#fff;font-size:20px}
+.jn{flex:1;min-width:0}.jn b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jn small{color:var(--a1);font-size:13px}.jn small.err{color:var(--bad)}.jn small.ok{color:var(--ok)}
+.btn{width:40px;height:40px;border-radius:14px;border:1px solid var(--line);background:var(--card2);color:var(--txt);cursor:pointer;font-size:15px;flex:none}
+.bar{height:8px;background:var(--line);border-radius:8px;margin:14px 0 8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--grad);border-radius:8px;transition:width .4s}
+.meta{display:flex;justify-content:space-between;color:var(--mut);font-size:13px;direction:ltr}
+.meta b{color:var(--txt)}
+.files a{display:block;color:var(--a1);font-size:13px;margin-top:6px;text-decoration:none;word-break:break-all}
+.empty{text-align:center;color:var(--mut);padding:30px 10px}
+nav{position:fixed;bottom:12px;left:12px;right:12px;max-width:620px;margin:auto;background:var(--card);border:1px solid var(--line);
+border-radius:28px;display:flex;padding:8px;gap:6px;box-shadow:0 10px 40px #0008}
+nav button{flex:1;border:0;background:none;color:var(--mut);padding:10px 4px;border-radius:22px;font:inherit;font-size:12px;cursor:pointer}
+nav button span{display:block;font-size:22px;margin-bottom:2px}nav button.on{background:var(--grad);color:#fff}
+.page{display:none}.page.on{display:block}
+.slider{width:100%;accent-color:var(--a1)}
+.setrow{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.hint{color:var(--mut);font-size:12.5px;margin:6px 0 0}
+.themes{display:flex;gap:10px;flex-wrap:wrap}
+.th{width:54px;height:54px;border-radius:16px;border:3px solid transparent;cursor:pointer}.th.on{border-color:#fff}
+.primary{width:100%;border:0;border-radius:16px;background:var(--grad);color:#fff;font:inherit;font-weight:700;padding:14px;cursor:pointer;margin-top:12px}
+pre{white-space:pre-wrap;direction:ltr;font-size:11px;color:var(--mut);max-height:160px;overflow:auto}
+.toast{position:fixed;top:16px;left:50%;transform:translateX(-50%) translateY(-120px);background:var(--card2);border:1px solid var(--line);
+padding:12px 18px;border-radius:14px;transition:.3s;z-index:9;max-width:90%}.toast.on{transform:translateX(-50%)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">⬇</div>
+    <div><h1>محمّل الفيديوهات</h1><p>يوتيوب • بلايليست • فيسبوك • +1000 موقع</p></div>
+    <div class="ver" id="ver">yt-dlp</div>
+  </header>
+
+  <!-- ===== التنزيلات ===== -->
+  <section class="page on" id="p-dl">
+    <div class="card">
+      <p class="ttl">إضافة لينك</p>
+      <div class="row">
+        <div class="inp">
+          <textarea id="url" placeholder="الصق لينك فيديو أو بلايليست (ممكن أكتر من لينك، كل واحد في سطر)"></textarea>
+          <button class="ico" id="paste" title="لصق">📋</button>
+        </div>
+        <button class="go" id="go" title="تحميل">↓</button>
+      </div>
+      <div class="chips">
+        <span class="chip">YouTube ▶</span><span class="chip v">Playlist ☰</span>
+        <span class="chip">Facebook ⓕ</span><span class="chip v">Instagram / TikTok / X</span>
+      </div>
+      <div class="opts">
+        <div class="seg" id="mode"><button data-v="video" class="on">🎬 فيديو</button><button data-v="audio">🎵 صوت</button></div>
+        <select id="quality">
+          <option value="best">أعلى جودة</option><option value="2160">4K</option><option value="1440">1440p</option>
+          <option value="1080">1080p</option><option value="720">720p</option><option value="480">480p</option><option value="360">360p</option>
+        </select>
+        <label class="tog">حمّل البلايليست كلها لو اللينك فيه بلايليست
+          <span class="sw"><input type="checkbox" id="pl" checked><span></span></span></label>
+      </div>
+      <div class="preview" id="preview"></div>
+    </div>
+
+    <div class="stats">
+      <div class="stat hi"><small>⚡ السرعة</small><div class="n" id="s-speed">0 MB/s</div></div>
+      <div class="stat"><small>⏳ شغّال</small><div class="n" id="s-act">0</div></div>
+      <div class="stat"><small>✔ خلص</small><div class="n" id="s-done">0</div></div>
+    </div>
+
+    <div class="lh"><h2>التنزيلات</h2><button class="link" id="clear">مسح المكتمل</button></div>
+    <div id="list"></div>
+  </section>
+
+  <!-- ===== الإعدادات ===== -->
+  <section class="page" id="p-set">
+    <p class="sec">الشكل</p>
+    <div class="card">
+      <div class="setrow"><b>🌙 دارك مود</b><label class="sw"><input type="checkbox" id="dark" checked><span></span></label></div>
+      <p class="sec" style="margin:16px 0 10px">الثيم واللون</p>
+      <div class="themes" id="themes"></div>
+    </div>
+
+    <p class="sec">محرك التحميل</p>
+    <div class="card">
+      <div class="setrow"><b>⚡ عدد الاتصالات لكل ملف</b><b id="fr-v" style="color:var(--a1)">8</b></div>
+      <input type="range" class="slider" id="fr" min="1" max="32">
+      <p class="hint">أكتر اتصالات = سرعة أعلى على السيرفرات اللي بتدعمها (يوتيوب/HLS)</p>
+      <div class="setrow" style="margin-top:18px"><b>📥 تنزيلات في نفس الوقت</b><b id="mp-v" style="color:var(--a1)">2</b></div>
+      <input type="range" class="slider" id="mp" min="1" max="6">
+      <div class="setrow" style="margin-top:18px"><b>🎵 صيغة الصوت</b>
+        <select id="af" style="width:auto"><option value="m4a">M4A (أسرع)</option><option value="mp3">MP3</option></select></div>
+    </div>
+
+    <p class="sec">مكان الحفظ</p>
+    <div class="card">
+      <input class="txt" id="dir" dir="ltr">
+      <button class="primary" id="save">حفظ الإعدادات</button>
+      <p class="hint" id="ff"></p>
+    </div>
+
+    <p class="sec">التحديث</p>
+    <div class="card">
+      <p class="hint" style="margin-top:0">يوتيوب وفيسبوك بيغيّروا مواقعهم كتير — لو تحميل بطّل يشتغل، حدّث المحرك.</p>
+      <button class="primary" id="upd">🔄 تحديث محرك التحميل (yt-dlp)</button>
+      <pre id="updlog"></pre>
+    </div>
+  </section>
+</div>
+
+<nav>
+  <button class="on" data-p="p-dl"><span>⬇</span>التنزيلات</button>
+  <button data-p="p-set"><span>⚙</span>الإعدادات</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const api = async (path, body) => {
+  const r = await fetch(path, body === undefined ? {} : {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+};
+const toast = (m) => { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 3200); };
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const mb = b => b >= 1e9 ? (b / 1e9).toFixed(2) + " GB" : (b / 1e6).toFixed(b > 1e8 ? 0 : 1) + " MB";
+const eta = s => s == null ? "" : s >= 3600 ? `${Math.floor(s / 3600)}h ${Math.floor(s % 3600 / 60)}m` : s >= 60 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${s}s`;
+
+// ---- tabs
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button,.page").forEach(x => x.classList.remove("on"));
+  b.classList.add("on"); $("#" + b.dataset.p).classList.add("on");
+});
+
+// ---- themes (محلية في المتصفح)
+const THEMES = {"ميدنايت": ["#22d3ee", "#6366f1"], "محيط": ["#38bdf8", "#2563eb"], "جمر": ["#fb923c", "#ef4444"],
+  "شفق": ["#c084fc", "#ec4899"], "زمرد": ["#34d399", "#06b6d4"], "فضي": ["#e5e7eb", "#9ca3af"]};
+function applyTheme(name) {
+  const [a, b] = THEMES[name] || THEMES["ميدنايت"];
+  document.documentElement.style.setProperty("--a1", a); document.documentElement.style.setProperty("--a2", b);
+  localStorage.theme = name; renderThemes();
+}
+function renderThemes() {
+  $("#themes").innerHTML = Object.entries(THEMES).map(([n, [a, b]]) =>
+    `<div style="text-align:center"><div class="th ${localStorage.theme === n ? "on" : ""}" data-n="${n}" style="background:linear-gradient(135deg,${a},${b})"></div><small style="color:var(--mut)">${n}</small></div>`).join("");
+  document.querySelectorAll(".th").forEach(t => t.onclick = () => applyTheme(t.dataset.n));
+}
+$("#dark").onchange = e => { document.body.classList.toggle("light", !e.target.checked); localStorage.light = e.target.checked ? "" : "1"; };
+if (localStorage.light) { $("#dark").checked = false; document.body.classList.add("light"); }
+applyTheme(localStorage.theme || "ميدنايت");
+
+// ---- add link
+let mode = "video";
+document.querySelectorAll("#mode button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#mode button").forEach(x => x.classList.remove("on")); b.classList.add("on"); mode = b.dataset.v;
+  $("#quality").disabled = mode === "audio";
+});
+$("#paste").onclick = async () => {
+  try { $("#url").value = await navigator.clipboard.readText(); preview(); } catch { toast("المتصفح مش سامح باللصق التلقائي — الصق يدوي"); }
+};
+let pvTimer;
+$("#url").oninput = () => { clearTimeout(pvTimer); pvTimer = setTimeout(preview, 700); };
+async function preview() {
+  const u = $("#url").value.trim().split(/\s+/)[0], p = $("#preview");
+  if (!/^https?:\/\//.test(u)) { p.style.display = "none"; return; }
+  p.style.display = "flex"; p.innerHTML = `<small>⏳ بيجيب بيانات اللينك...</small>`;
+  try {
+    const i = await api("/api/info", {url: u, playlist: $("#pl").checked});
+    p.innerHTML = `${i.thumbnail ? `<img src="${esc(i.thumbnail)}" referrerpolicy="no-referrer">` : ""}
+      <div><b>${esc(i.title)}</b><small>${esc(i.site)} ${i.uploader ? "• " + esc(i.uploader) : ""} ${i.is_playlist ? `• بلايليست ${i.count} فيديو` : ""}
+      ${i.heights?.length ? "• لحد " + i.heights[0] + "p" : ""}</small></div>`;
+  } catch (e) { p.innerHTML = `<small style="color:var(--bad)">✘ ${esc(e.message)}</small>`; }
+}
+$("#go").onclick = async () => {
+  const url = $("#url").value.trim();
+  if (!url) return toast("الصق لينك الأول");
+  $("#go").disabled = true;
+  try {
+    const r = await api("/api/download", {url, mode, quality: $("#quality").value, playlist: $("#pl").checked});
+    toast(`✔ اتضاف ${r.jobs.length} تحميل`); $("#url").value = ""; $("#preview").style.display = "none"; refresh();
+  } catch (e) { toast("✘ " + e.message); }
+  $("#go").disabled = false;
+};
+$("#clear").onclick = async () => { await api("/api/clear", {}); refresh(); };
+
+// ---- list
+const STATUS = {queued: "في الانتظار", starting: "بيجهّز...", downloading: "", processing: "بيدمج الصوت والصورة...",
+  done: "✔ خلص", error: "✘ فشل", cancelled: "اتلغى"};
+async function act(id, a) { try { await api(`/api/jobs/${id}/${a}`, {}); refresh(); } catch (e) { toast(e.message); } }
+window.act = act;
+function jobHTML(j) {
+  const running = ["queued", "starting", "downloading", "processing"].includes(j.status);
+  const pl = j.playlist_count ? ` • ${j.playlist_index || j.completed}/${j.playlist_count}` : "";
+  let sub = STATUS[j.status];
+  if (j.status === "downloading") sub = `${((j.speed || 0) / 1e6).toFixed(1)} MB/s • ${eta(j.eta)}${pl}`;
+  else if (j.status === "done") sub += ` • ${j.completed} ملف`;
+  const cls = j.status === "error" ? "err" : j.status === "done" ? "ok" : "";
+  return `<div class="job"><div class="jt">
+    <div class="badge">${j.mode === "audio" ? "♫" : "▶"}</div>
+    <div class="jn"><b title="${esc(j.url)}">${esc(j.title)}</b><small class="${cls}">${esc(sub)}</small></div>
+    ${running ? `<button class="btn" onclick="act('${j.id}','cancel')" title="إلغاء">✕</button>`
+              : `${j.status !== "done" ? `<button class="btn" onclick="act('${j.id}','retry')" title="إعادة">↻</button>` : ""}
+                 <button class="btn" onclick="act('${j.id}','remove')" title="شيل من القائمة">🗑</button>`}
+  </div>
+  ${running ? `<div class="bar"><i style="width:${j.percent || 0}%"></i></div>
+    <div class="meta"><span>${j.total ? mb(j.downloaded) + " / " + mb(j.total) : ""}</span><b>${(j.percent || 0).toFixed(0)}%</b></div>` : ""}
+  ${j.error ? `<p class="hint" style="color:var(--bad)">${esc(j.error)}</p>` : ""}
+  ${j.files.length ? `<div class="files">${j.files.slice(-5).map((f, i) =>
+      `<a href="/files/${j.id}/${j.files.length - Math.min(5, j.files.length) + i}">⬇ ${esc(f.split(/[\\/]/).pop())}</a>`).join("")}
+      ${j.files.length > 5 ? `<small style="color:var(--mut)">+ ${j.files.length - 5} ملف تاني في الفولدر</small>` : ""}</div>` : ""}
+  </div>`;
+}
+async function refresh() {
+  try {
+    const d = await api("/api/jobs");
+    $("#s-speed").textContent = (d.speed / 1e6).toFixed(1) + " MB/s";
+    $("#s-act").textContent = d.active; $("#s-done").textContent = d.done;
+    $("#list").innerHTML = d.jobs.length ? d.jobs.map(jobHTML).join("") : `<div class="empty">مفيش تنزيلات لسه — الصق لينك فوق ⬆</div>`;
+  } catch { $("#list").innerHTML = `<div class="empty">✘ السيرفر مش شغال — شغّل server.py</div>`; }
+}
+setInterval(refresh, 1000); refresh();
+
+// ---- settings
+const showSet = s => {
+  $("#fr").value = s.fragments; $("#fr-v").textContent = s.fragments; $("#mp").value = s.max_parallel; $("#mp-v").textContent = s.max_parallel;
+  $("#af").value = s.audio_format; $("#dir").value = s.download_dir; $("#quality").value = s.default_quality;
+  $("#ver").textContent = "yt-dlp " + s.engine;
+  $("#ff").innerHTML = s.ffmpeg ? "✔ ffmpeg موجود — كل الجودات متاحة" : "⚠ ffmpeg مش متسطب — هيتحمّل بجودة أقل (غالباً 720p). سطّبه عشان 1080p/4K وMP3.";
+};
+$("#fr").oninput = e => $("#fr-v").textContent = e.target.value;
+$("#mp").oninput = e => $("#mp-v").textContent = e.target.value;
+$("#save").onclick = async () => {
+  try { showSet(await api("/api/settings", {fragments: +$("#fr").value, max_parallel: +$("#mp").value,
+      audio_format: $("#af").value, download_dir: $("#dir").value})); toast("✔ اتحفظت"); } catch (e) { toast("✘ " + e.message); }
+};
+$("#upd").onclick = async () => {
+  $("#updlog").textContent = "⏳ بيحدّث...";
+  try { const r = await api("/api/update-engine", {}); $("#updlog").textContent = (r.ok ? "✔ " + r.note + "\n\n" : "✘\n") + r.log; }
+  catch (e) { $("#updlog").textContent = e.message; }
+};
+api("/api/settings").then(showSet).catch(() => {});
+
+// لينك جاي من "مشاركة" (share target) أو ?url=
+const q = new URLSearchParams(location.search).get("url");
+if (q) { $("#url").value = q; preview(); }
+</script>
+</body>
+</html>
