@@ -52,7 +52,7 @@ PY="$(command -v python3.13 || command -v python3 || true)"
 if [ -n "$PY" ] && [ ! -d "$STUDIO/venv" ]; then "$PY" -m venv "$STUDIO/venv"; fi
 if [ -n "$PY" ]; then
   VP="$STUDIO/venv/bin/python"; [ -x "$VP" ] || VP="$STUDIO/venv/Scripts/python.exe"
-  "$VP" -m pip install -q --disable-pip-version-check pillow numpy fonttools brotli uharfbuzz sherpa-onnx faster-whisper || echo "WARN: some Python tools failed"
+  "$VP" -m pip install -q --disable-pip-version-check pillow numpy fonttools brotli uharfbuzz sherpa-onnx faster-whisper piper-tts || echo "WARN: some Python tools failed"
   "$VP" -m pip install -q --disable-pip-version-check bpy==5.3.1 || echo "WARN: no Blender module for this Python; install Python 3.13 and rerun"
 fi
 
@@ -65,6 +65,8 @@ if [ "$MODE" = --all ]; then
   fi
   if [ ! -f "$FW/model.bin" ] && [ ! -d "$STUDIO/models/sherpa-onnx-whisper-small" ]; then say "Whisper small"
     (cd "$STUDIO/models" && curl -fSL -o w.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-small.tar.bz2 && tar xjf w.tar.bz2 && rm w.tar.bz2); fi
+  if [ ! -d "$STUDIO/models/vits-piper-ar_JO-kareem-medium" ]; then say "Arabic voice"
+    (cd "$STUDIO/models" && curl -fsSL -o v.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-ar_JO-kareem-medium.tar.bz2 && tar xjf v.tar.bz2 && rm v.tar.bz2) || echo "WARN: Arabic voice not installed"; fi
   if [ "$(uname -s)-$(uname -m)" = Linux-x86_64 ] && ! command -v ba >/dev/null && [ ! -e "$HOME/.local/bin/ba" ]; then say "Baku 0.7.5 (its own installer, signature checked)"
     T="$(mktemp -d)"; GIT_LFS_SKIP_SMUDGE=1 git clone -q --depth 1 --branch v0.7.5 https://github.com/anomalyco/baku "$T/baku"; mkdir "$T/i"
     if (cd "$T/baku" && bash .github/release/render-install.sh "$T/i/install.sh") && sh "$T/i/install.sh" --version 0.7.5; then

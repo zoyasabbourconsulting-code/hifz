@@ -8,6 +8,7 @@
   vstudio.py sheet VIDEO DIR            contact sheets: every shot, and frames around every transition
   vstudio.py qa VIDEO DIR               technical gate on a real render; writes production/qa-report.json
   vstudio.py transcribe AUDIO OUT.json [--lang ar]
+  vstudio.py say TEXT.txt OUT.wav [--pace 1.0]   local Arabic voice (Piper); add tashkeel to TEXT.txt
 Exit code 0 = passed, 1 = a check failed, 2 = usage or missing tool."""
 import argparse, glob, json, math, os, re, shutil, subprocess, sys
 
@@ -217,10 +218,18 @@ def write_transcript(a, dur, m, phrases, words, note):
               open(a.out, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     print(f'{len(phrases)} phrases, {len(words)} words, {dur:.1f} s -> {a.out}'); return not phrases
 
+def say(a):
+    m = sorted(glob.glob(os.path.join(STUDIO, 'models', 'vits-piper-ar*', '*.onnx')))
+    if not m or not venv_python(): sys.exit('no Arabic voice under '+STUDIO+'/models; run install.sh --all')
+    x = run([venv_python(), '-m', 'piper', '-m', m[-1], '-i', a.text, '-f', a.out, '--length-scale', str(1/a.pace)])
+    if x.returncode or not os.path.exists(a.out): sys.exit(x.stderr[-600:])
+    print(run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', a.out]).stdout.strip(), 's ->', a.out); return False
+
 if __name__ == '__main__':
     P = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); S = P.add_subparsers(dest='c', required=True)
     S.add_parser('doctor'); q = S.add_parser('new'); q.add_argument('dir'); q.add_argument('--format', choices=FORMATS, default='reel'); q.add_argument('--seconds', type=float, default=20); q.add_argument('--engine', default='remotion', choices=['remotion', 'hyperframes', 'blender'])
     q = S.add_parser('check'); q.add_argument('dir')
     for n in ('sheet', 'qa'): q = S.add_parser(n); q.add_argument('video'); q.add_argument('dir')
     q = S.add_parser('transcribe'); q.add_argument('audio'); q.add_argument('out'); q.add_argument('--lang', default='ar')
+    q = S.add_parser('say'); q.add_argument('text'); q.add_argument('out'); q.add_argument('--pace', type=float, default=1.0)
     A = P.parse_args(); sys.exit(1 if globals()[A.c](A) else 0)

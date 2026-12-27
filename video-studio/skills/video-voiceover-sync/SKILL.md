@@ -1,6 +1,6 @@
 ---
 name: video-voiceover-sync
-description: Analyse a supplied voice recording and sync visuals to it - تحليل التعليق الصوتي وتحديد توقيت الجمل والكلمات وربط الأحداث البصرية به، تفريغ عربي وكابشن. Use when the user supplies a voiceover, podcast, interview or any speech, or asks for captions, subtitles or an Arabic transcript.
+description: Analyse a supplied voice recording and sync visuals to it - تحليل التعليق الصوتي وتحديد توقيت الجمل والكلمات وربط الأحداث البصرية به، تفريغ عربي وكابشن. Also generates a free local Arabic narration - تعليق صوتي عربي مولّد. Use when the user asks for a video with a voice, supplies a voiceover, podcast, interview or any speech, or asks for captions, subtitles or an Arabic transcript.
 ---
 
 # مزامنة التعليق الصوتي
@@ -18,6 +18,13 @@ description: Analyse a supplied voice recording and sync visuals to it - تحل�
 5. ضبط دقيق للكلمات المختارة: استخرج موجة ±0.4ث، وحدد بداية الصوت بالعين، وعدّل cues.json، واحذف `estimated`.
 6. اربط: الحدث البصري **يصل** مع الكلمة أو يسبقها بفريم إلى فريمين. لا يتأخر عنها. الحركة تبدأ قبلها بمدتها.
 7. القطع في الأنفاس وبين الجمل. اترك 0.2–0.4ث بعد آخر كلمة.
+
+## لو المستخدم طلب صوتًا ولم يقدّم تسجيلًا
+1. تسجيله بصوته هو الأفضل: اعرضه مرة واحدة. وإلا فالصوت المحلي المجاني (رجل، فصحى، حيادي).
+2. اكتب النص **مشكولًا** في `production/vo.txt`، والأرقام والاختصارات كلمات. ثم `vstudio.py say production/vo.txt production/voice.wav`.
+3. `vstudio.py transcribe` عليه، وقارن بالنص. كلمة خرجت غلط: عدّل تشكيلها أو استبدلها وأعد.
+4. ابعت عينة 5–10ث للموافقة قبل بناء الفيلم. قل إنه صوت مولّد، ولا تقدّمه كشخص حقيقي.
+5. رخصة بيانات هذا الصوت غير محددة بوضوح في بطاقة النموذج: نبّه المستخدم قبل أي استخدام تجاري أو إعلاني.
 
 ## قواعد الجودة
 - لا تغيّر طبقة المتحدث ولا شخصيته ولا سرعته. المسموح: مستوى، وتنظيف خفيف يُقارن بالأصل.
