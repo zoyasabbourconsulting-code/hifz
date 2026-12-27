@@ -1,0 +1,11 @@
+{
+  "palette": {"paper": "#ced2d3", "ink": "#284550", "tree": "#2e6a72", "dusk": "#1f3f52", "light": "#eef3f1", "amber": "#ffb066"},
+  "colour_meaning": "amber = someone is inside; it never appears before dusk",
+  "text_pairs": [["ink", "paper"], ["light", "dusk"], ["amber", "dusk"]],
+  "fonts": {"arabic": "Alexandria", "latin": "Alexandria", "licence": "SIL OFL 1.1 (public/fonts/OFL-Alexandria.txt)", "why": "its joining stroke is perfectly flat (0-153.76 units), so a kashida can become a wall"},
+  "min_text_px": 38,
+  "materials": "matte maquette plaster, inked paper, dark reflective glass; walls 14 px, partitions 8 px",
+  "light": "sun from the west side, 50 deg dropping to 13 deg by dusk; then cool sky plus windows",
+  "motion_rule": "heavy things settle (overshoot under 3 %), ink travels, nothing bounces",
+  "never": ["fade-and-slide-up titles", "scale pops on text", "text over the building"]
+}

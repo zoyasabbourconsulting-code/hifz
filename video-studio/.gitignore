@@ -1,0 +1,4 @@
+node_modules
+demo/public/plates
+demo/public/blank
+__pycache__

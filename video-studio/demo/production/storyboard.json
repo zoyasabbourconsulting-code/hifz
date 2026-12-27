@@ -1,0 +1,28 @@
+{
+  "format": {"width": 1080, "height": 1920, "fps": 30, "seconds": 10, "audio": "silent"},
+  "allowed_holds": [[0, 0.5]],
+  "holds_reason": "0-0.4 s: the word rests so it can be read before the kashida is drawn back",
+  "shots": [
+    {"id": "S1", "start": 0, "end": 1.6, "purpose": "الهوك: الكلمة تفعل ما تعنيه", "visual": "كلمة «خط» وحدها في وسط ورقة مضاءة، فراغ واسع", "engine": "remotion",
+     "text": [{"string": "خـــط", "in": 0, "out": 1.6}, {"string": "a line", "in": 0.35, "out": 1.6}],
+     "motion": [{"element": "الكشيدة", "action": "تنضغط 7 فريمات ثم تمتد 306px وتستقر", "reason": "الخط هو البطل، والتمهيد يعطيه شدًّا"}],
+     "transition_out": {"type": "transform", "reason": "الحروف تذوب داخل الخط، فيبقى الخط وحده"}},
+    {"id": "S2", "start": 1.6, "end": 3.6, "purpose": "الخط يصير فكرة: مسقط أفقي", "visual": "مسقط رأسي على شكل L، البُعد 18.60 م فوقه", "engine": "remotion",
+     "text": [{"string": "18.60 m", "in": 2.4, "out": 3.53}],
+     "motion": [{"element": "طرفا الخط", "action": "يكملان المحيط من الجهتين حتى يلتقيا", "reason": "خط واحد متصل يبني الكل"},
+                {"element": "نقطة الخاء", "action": "تقفز في قوس وتُزرع شجرة", "reason": "لا شيء من الكلمة يضيع"},
+                {"element": "الأشجار", "action": "تنتشر كحبر متتابع", "reason": "حركة ثانوية تتبع زرع الأولى"}],
+     "transition_out": {"type": "match-geometry", "reason": "الخطوط نفسها، على البكسلات نفسها، تقوم جدرانًا"}},
+    {"id": "S3", "start": 3.6, "end": 7.0, "purpose": "الفكرة تصير كتلة ومكانًا", "visual": "الكاميرا تهبط من الرأسي إلى 31 درجة والأدوار تتراكب، ظل طويل يكشف الارتفاع", "engine": "blender",
+     "motion": [{"element": "الجدران", "action": "ترتفع من خطوطها", "reason": "إثبات أن الرسم هو المبنى"},
+                {"element": "الأدوار الستة", "action": "تستقر بتتابع 8 فريمات", "reason": "إحساس بالوزن والبناء"},
+                {"element": "الكاميرا", "action": "قوس واحد ناعم", "reason": "نعبر من البُعد الثاني إلى الثالث بلا قطع"}],
+     "transition_out": {"type": "light-change", "reason": "الزمن مرّ: المبنى صار مسكونًا"}},
+    {"id": "S4", "start": 7.0, "end": 10, "purpose": "القفلة: الأثر، والعودة إلى الخط", "visual": "غسق، نوافذ مضاءة، النص في الثلث الأعلى الفارغ", "engine": "blender + remotion",
+     "text": [{"string": "كل أثرٍ يبدأ بخـــط", "in": 7.67, "out": 10}, {"string": "Every landmark begins as a line", "in": 7.67, "out": 10}],
+     "motion": [{"element": "النوافذ", "action": "تضيء على مجموعات", "reason": "الحياة تدخل بالتدريج لا دفعة واحدة"},
+                {"element": "الكلمات", "action": "تضاء من اليمين لليسار", "reason": "النص يضيء كما تضيء النوافذ"},
+                {"element": "كشيدة بخط", "action": "تمتد كما في الافتتاح", "reason": "القفلة تعيد الهوك بمعنى جديد"}],
+     "transition_out": null}
+  ]
+}
