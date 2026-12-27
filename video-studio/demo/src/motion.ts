@@ -8,4 +8,7 @@ export const p = (f: number, a: number, b: number, e: E = (t) => t) =>
   interpolate(f, [a, b], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: e });
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 /** Heavy settle: arrives, overshoots under 3 %, rests. Same curve as blender/scene.py. */
-export const settle = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.exp(-6.2 * t) * Math.cos(7 * t) * (1 - t));
+export const settle = (x: number) => {
+  const t = Math.min(1, Math.max(0, x)) ** 1.7; // mass has to be accelerated first
+  return 1 - Math.exp(-6.2 * t) * Math.cos(7 * t) * (1 - t);
+};

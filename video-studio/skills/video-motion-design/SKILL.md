@@ -33,7 +33,7 @@ description: Professional motion design - توقيت وإيقاع وتسارع �
 
 ## مثال (دالة استقرار كتلة)
 ```ts
-export const settle = (t:number) => t<=0?0:t>=1?1:1-Math.exp(-6.2*t)*Math.cos(7*t)*(1-t);
+export const settle = (x:number) => { const t = Math.min(1,Math.max(0,x))**1.7; return 1-Math.exp(-6.2*t)*Math.cos(7*t)*(1-t); };  // الأس 1.7 يعطي تسارعًا أولًا، وبدونه تقفز الكتلة 80% في 4 فريمات
 ```
 
 ## اختبار قبول

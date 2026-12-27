@@ -2,7 +2,7 @@
 # Video Studio installer. Safe to run again: it never deletes or replaces a skill, setting or project it did not create.
 #   bash install.sh              skills + engines + Blender module + fonts
 #   bash install.sh --skills     skills and CLAUDE.md section only (seconds)
-#   bash install.sh --all        also the Whisper model (640 MB download) and Baku (Linux x64, signed release)
+#   bash install.sh --all        also the Whisper model (up to 1.6 GB download) and Baku (Linux x64, signed release)
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CLAUDE="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"; STUDIO="${VIDEO_STUDIO_HOME:-$HOME/video-studio}"; MODE="${1:-}"
@@ -52,12 +52,18 @@ PY="$(command -v python3.13 || command -v python3 || true)"
 if [ -n "$PY" ] && [ ! -d "$STUDIO/venv" ]; then "$PY" -m venv "$STUDIO/venv"; fi
 if [ -n "$PY" ]; then
   VP="$STUDIO/venv/bin/python"; [ -x "$VP" ] || VP="$STUDIO/venv/Scripts/python.exe"
-  "$VP" -m pip install -q --disable-pip-version-check pillow numpy fonttools brotli uharfbuzz sherpa-onnx || echo "WARN: some Python tools failed"
+  "$VP" -m pip install -q --disable-pip-version-check pillow numpy fonttools brotli uharfbuzz sherpa-onnx faster-whisper || echo "WARN: some Python tools failed"
   "$VP" -m pip install -q --disable-pip-version-check bpy==5.3.1 || echo "WARN: no Blender module for this Python; install Python 3.13 and rerun"
 fi
 
+(cd "$R" && NODE_USE_ENV_PROXY=1 npx remotion browser ensure >/dev/null 2>&1) || echo "note: Remotion's browser not downloaded; set REMOTION_BROWSER to an installed headless Chrome"
+
 if [ "$MODE" = --all ]; then
-  if [ ! -d "$STUDIO/models/sherpa-onnx-whisper-small" ]; then say "Whisper small"
+  FW="$STUDIO/models/faster-whisper-large-v3-turbo"
+  if [ ! -f "$FW/model.bin" ]; then say "Whisper large-v3-turbo (word timing; needs huggingface.co)"
+    HF_HUB_DISABLE_XET=1 HF_HUB_DISABLE_TELEMETRY=1 "$VP" -c "import sys; from faster_whisper import download_model; download_model('large-v3-turbo', output_dir=sys.argv[1])" "$FW" >/dev/null 2>&1 || { rm -rf "$FW"; echo "note: not available, using Whisper small"; }
+  fi
+  if [ ! -f "$FW/model.bin" ] && [ ! -d "$STUDIO/models/sherpa-onnx-whisper-small" ]; then say "Whisper small"
     (cd "$STUDIO/models" && curl -fSL -o w.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-small.tar.bz2 && tar xjf w.tar.bz2 && rm w.tar.bz2); fi
   if [ "$(uname -s)-$(uname -m)" = Linux-x86_64 ] && ! command -v ba >/dev/null && [ ! -e "$HOME/.local/bin/ba" ]; then say "Baku 0.7.5 (its own installer, signature checked)"
     T="$(mktemp -d)"; GIT_LFS_SKIP_SMUDGE=1 git clone -q --depth 1 --branch v0.7.5 https://github.com/anomalyco/baku "$T/baku"; mkdir "$T/i"

@@ -50,10 +50,13 @@ def venv_python():
         p = os.path.join(STUDIO, p)
         if os.path.exists(p): return p
 def whisper_model():
-    m = sorted(glob.glob(os.path.join(STUDIO, 'models', '*whisper*'))); return m[0] if m else None
+    # a faster-whisper model gives measured word times, so it wins over the sherpa-onnx one
+    m = sorted(glob.glob(os.path.join(STUDIO, 'models', 'faster-whisper-*', 'model.bin')))
+    if m: return os.path.dirname(m[-1])
+    m = sorted(glob.glob(os.path.join(STUDIO, 'models', 'sherpa-onnx-whisper-*'))); return m[0] if m else None
 def browser():
-    c = [os.environ.get('REMOTION_BROWSER')] + sorted(glob.glob('/opt/pw-browsers/chromium_headless_shell-*/*/chrome-headless-shell')) \
-        + sorted(glob.glob(os.path.join(STUDIO, 'engines/remotion/node_modules/.remotion/**/chrome-headless-shell*'), recursive=True))
+    c = [os.environ.get('REMOTION_BROWSER')] + sorted(glob.glob(os.path.join(STUDIO, 'engines/remotion/node_modules/.remotion/**/chrome-headless-shell*'), recursive=True)) \
+        + sorted(glob.glob('/opt/pw-browsers/chromium_headless_shell-*/*/chrome-headless-shell'))
     return next((x for x in c if x and os.path.isfile(x)), None)
 
 # ---------------------------------------------------------------- new
@@ -188,6 +191,15 @@ def transcribe(a):
     if dur-p > .12: spans.append([p, dur])
     m = whisper_model()
     if not m: sys.exit('no Whisper model under '+STUDIO+'/models')
+    if os.path.exists(os.path.join(m, 'model.bin')):
+        from faster_whisper import WhisperModel
+        segs, _ = WhisperModel(m, device='cpu', compute_type='int8', cpu_threads=os.cpu_count() or 2).transcribe(
+            np.array(x), language=a.lang, word_timestamps=True, vad_filter=True, condition_on_previous_text=False)
+        phrases, words = [], []
+        for q in segs:
+            phrases.append({'start': round(q.start, 3), 'end': round(q.end, 3), 'text': q.text.strip()})
+            words += [{'start': round(w.start, 3), 'end': round(w.end, 3), 'text': w.word.strip(), 'confidence': round(w.probability, 2)} for w in q.words]
+        return write_transcript(a, dur, m, phrases, words, 'word times come from the model alignment; text and words under 0.6 confidence need a human read')
     import sherpa_onnx
     g = lambda k: sorted(glob.glob(os.path.join(m, k)))[0]
     R = sherpa_onnx.OfflineRecognizer.from_whisper(g('*encoder.int8.onnx'), g('*decoder.int8.onnx'), g('*tokens.txt'), language=a.lang, num_threads=os.cpu_count() or 2)
@@ -199,8 +211,10 @@ def transcribe(a):
         phrases.append({'start': round(s, 3), 'end': round(t, 3), 'text': txt})
         total = sum(len(w)+1 for w in ws); c = s
         for w in ws: d = (t-s)*(len(w)+1)/total; words.append({'start': round(c, 3), 'end': round(c+d, 3), 'text': w, 'estimated': True}); c += d
-    json.dump({'duration': round(dur, 3), 'language': a.lang, 'engine': os.path.basename(m), 'phrases': phrases, 'words': words,
-               'note': 'phrase times are measured from the waveform; word times are estimated inside each phrase; text needs a human read'}, open(a.out, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    return write_transcript(a, dur, m, phrases, words, 'phrase times are measured from the waveform; word times are estimated inside each phrase; text needs a human read')
+def write_transcript(a, dur, m, phrases, words, note):
+    json.dump({'duration': round(dur, 3), 'language': a.lang, 'engine': os.path.basename(m), 'phrases': phrases, 'words': words, 'note': note},
+              open(a.out, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     print(f'{len(phrases)} phrases, {len(words)} words, {dur:.1f} s -> {a.out}'); return not phrases
 
 if __name__ == '__main__':

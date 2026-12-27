@@ -20,6 +20,7 @@ smooth = lambda t: t*t*t*(t*(6*t-15)+10)
 def settle(t):                      # heavy mass: arrives, compresses 3 %, rests
     if t <= 0: return 0.0
     if t >= 1: return 1.0
+    t = t**1.7                       # mass has to be accelerated first
     return 1 - math.exp(-6.2*t)*math.cos(7.0*t)*(1-t)
 mix = lambda a, b, t: a+(b-a)*t
 
@@ -60,8 +61,9 @@ def rect(x0, y0, x1, y1, z0, z1, g=0):          # px rect -> world box, grown by
 
 # ---------- paper + inked plan ----------
 ground = boxes('paper', [(-900, -900, -.2, 900, 900, 0)], PAPER)
+lines = []
 if '--blank' not in A:
-    lines, hw, hi = [], G['wallOuter']/2, G['wallInner']/2
+    hw, hi = G['wallOuter']/2, G['wallInner']/2
     o = G['outline']
     for (a, c, w) in [(o[i], o[(i+1) % len(o)], hw) for i in range(len(o))] + [(*G['spine'], hw)] + [(*s, hi) for s in G['partitions']]:
         x0, x1 = sorted((a[0], c[0])); y0, y1 = sorted((a[1], c[1]))
@@ -102,6 +104,10 @@ for k in range(6):
     boxes(f'fins{k}', fins, CONC, e)
     for i, p_ in enumerate(panes):
         if p_: boxes(f'pane{k}_{i}', p_, GLASS[i], e)
+    # the inked plan rides up on every slab, then sinks into the roof once the mass is read
+    on = [(a, b_, 0, c, d, .012) for (a, b_, _, c, d, _) in lines if k < 4 or (b_ >= P(0, 1025)[1] and c <= P(655, 0)[0])]
+    if on:
+        q_ = boxes(f'drawn{k}', on, INK, e); q_.location.z = 1.098; e['drawn'] = q_.name
     if k in (3, 5):                             # parapets give the roofs an edge that catches light
         par = []
         for (a, c) in edges(k):
@@ -128,19 +134,20 @@ world = bpy.data.worlds.new('w'); sc.world = world; world.use_nodes = True; bg =
 def aim(o, az, el): o.rotation_euler = Vector((-math.sin(az)*math.cos(el), math.cos(az)*math.cos(el), -math.sin(el))).to_track_quat('-Z', 'Y').to_euler()
 
 def pose(f):
-    t = smooth(prog(f, 108, 212)); drift = prog(f, 150, G['frames'])
+    t = smooth(prog(f, 107, 202)); drift = prog(f, 150, G['frames'])
     el = math.radians(mix(90, 31, t)); az = math.radians(mix(0, 33, t) + 5*smooth(drift)*t)
     D = mix(18.0, 25.5, t); tgt = Vector((mix(0, .2, t), 0, mix(0, 4.7, t)))
     back = Vector((math.sin(az)*math.cos(el), -math.cos(az)*math.cos(el), math.sin(el)))
     right = Vector((math.cos(az), math.sin(az), 0)); up = back.cross(right)
     cam.matrix_world = Matrix.Translation(tgt+back*D) @ Matrix((right, up, back)).transposed().to_4x4()
     if '--blank' not in A:
-        walls.scale = (1, 1, max(settle(prog(f, 114, 142)), .0005)); walls.location.z = .0045
-        for ch in walls.children: ch.hide_render = f <= 114 or f > 176
+        walls.scale = (1, 1, max(settle(prog(f, 111, 141))*(1-smooth(prog(f, 156, 178))), .0005)); walls.location.z = .0045
+        for ch in walls.children: ch.hide_render = f <= 111 or f >= 178
     for k, e in enumerate(floors):
         g = settle(prog(f, f_start(k), f_start(k)+30)); z = sum(FH*settle(prog(f, f_start(j), f_start(j)+30)) for j in range(k))
         e.scale = (1, 1, max(g, .0005)); e.location = (0, 0, z+.0045)
         for ch in e.children: ch.hide_render = f <= f_start(k)
+        if 'drawn' in e: q_ = bpy.data.objects[e['drawn']]; q_.location.z = 1.098-.03*smooth(prog(f, 186, 204)); q_.hide_render |= f > 204
     for (s_, c_, x, y, rad, f0) in trees:
         g = settle(prog(f, f0, f0+26)); h = rad*1.9*g
         s_.location = (x, y, .004+h); s_.scale = (1, 1, max(g, .004)); c_.location = (x, y, h/2); c_.scale = (1, 1, max(h, .001))

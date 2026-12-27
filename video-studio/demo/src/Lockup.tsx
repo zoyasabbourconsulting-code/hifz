@@ -6,7 +6,7 @@ import { arrive, mix, p, settle } from "./motion";
 const S = 0.142;
 const [TAH, , KHAH, BEH] = glyphs.words["بخـط"];
 const RIGHT = 902;
-const BASE = 492;
+const BASE = 524;
 
 /** Words are lit like the windows below them: amber first, then the colour of the evening. Right to left. */
 const Lit: React.FC<{ children: string; at: number }> = ({ children, at }) => {
@@ -27,20 +27,19 @@ export const Lockup: React.FC = () => {
   const khah = beh - KHAH.advance * S;
   const tah = khah - gap - TAH.advance * S;
   const glyph = (d: string, x: number) => <path d={d} transform={`translate(${x} ${BASE}) scale(${S} ${-S})`} />;
-  const fill = `color-mix(in srgb, ${C.light} ${p(f, 262, 280) * 100}%, ${C.amber})`;
   return (
     <>
-      <div dir="rtl" lang="ar" style={{ position: "absolute", top: 222, right: 1080 - RIGHT, fontFamily: AR, fontWeight: 600, fontSize: 104, lineHeight: 1.4, whiteSpace: "nowrap" }}>
+      <div dir="rtl" lang="ar" style={{ position: "absolute", top: 212, right: 1080 - RIGHT, fontFamily: AR, fontWeight: 600, fontSize: 104, lineHeight: 1.4, whiteSpace: "nowrap" }}>
         <Lit at={220}>كل</Lit><Lit at={224}>أثرٍ</Lit><Lit at={228}>يبدأ</Lit>
       </div>
       <svg width={1080} height={700} style={{ position: "absolute" }}>
-        <g fill={fill} opacity={o}>
+        <g fill={C.amber} opacity={o}>
           {glyph(BEH.body!.d, beh)}{glyph(BEH.dots!.d, beh)}{glyph(KHAH.body!.d, khah)}{glyph(KHAH.dots!.d, khah)}
           <rect x={tah + (TAH.advance - 10) * S} y={BASE - 153.76 * S} width={gap + 20 * S} height={153.76 * S} />
           {glyph(TAH.body!.d, tah)}
         </g>
       </svg>
-      <div lang="en" style={{ position: "absolute", top: 548, right: 1080 - RIGHT, fontFamily: AR, fontWeight: 300, fontSize: 43, color: C.light, clipPath: `inset(-20% 0 -20% ${100 - p(f, 229, 246, arrive) * 100}%)` }}>
+      <div lang="en" style={{ position: "absolute", top: 584, right: 1080 - RIGHT, fontFamily: AR, fontWeight: 300, fontSize: 43, color: C.light, clipPath: `inset(-20% ${100 - p(f, 229, 246, arrive) * 100}% -20% 0)` }}>
         Every landmark begins as a line
       </div>
     </>
