@@ -1,0 +1,51 @@
+{
+ "video": "/home/user/hifz/video-studio/demo/out/khatt-preview.mp4",
+ "passed": true,
+ "checks": [
+  {
+   "ok": true,
+   "check": "frame size",
+   "detail": "1080x1920"
+  },
+  {
+   "ok": true,
+   "check": "frame rate",
+   "detail": "30"
+  },
+  {
+   "ok": true,
+   "check": "decoded frame count",
+   "detail": "300 of 300"
+  },
+  {
+   "ok": true,
+   "check": "plays on phones",
+   "detail": "h264 yuv420p"
+  },
+  {
+   "ok": true,
+   "check": "pixels are square (not stretched)",
+   "detail": "1:1"
+  },
+  {
+   "ok": true,
+   "check": "colour tagged bt709",
+   "detail": "bt709"
+  },
+  {
+   "ok": true,
+   "check": "no black frames",
+   "detail": ""
+  },
+  {
+   "ok": true,
+   "check": "no unplanned frozen frames",
+   "detail": ""
+  },
+  {
+   "ok": true,
+   "check": "silent as briefed",
+   "detail": "no audio stream"
+  }
+ ]
+}

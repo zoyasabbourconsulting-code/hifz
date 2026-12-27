@@ -3,6 +3,9 @@ import geo from "../production/geometry.json";
 import { Word, Plan } from "./Drawing";
 import { Lockup } from "./Lockup";
 import { AR } from "./dna";
+import { p } from "./motion";
+
+const INK_GONE = 119;
 
 const wait = delayRender("fonts");
 Promise.all(
@@ -27,8 +30,9 @@ export const Film: React.FC = () => {
   return (
     <AbsoluteFill>
       <Ground />
-      {f < geo.handoff ? (
-        <svg width={1080} height={1920} style={{ position: "absolute" }}>
+      {/* the ink soaks into the rising walls instead of switching off; the camera has barely moved by then */}
+      {f < INK_GONE ? (
+        <svg width={1080} height={1920} style={{ position: "absolute", opacity: 1 - p(f, 111, INK_GONE) }}>
           <Word />
           <Plan />
         </svg>

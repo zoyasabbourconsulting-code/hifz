@@ -77,9 +77,9 @@ export const Plan: React.FC = () => {
       {/* both ends of the same line keep travelling until they meet */}
       <Stroke pts={NORTH} w={geo.wallOuter} t={p(f, 58, 86, travel)} />
       <Stroke pts={SOUTH} w={geo.wallOuter} t={p(f, 59, 84, travel)} />
-      {geo.partitions.map((s, i) => <Stroke key={i} pts={s} w={geo.wallInner} t={p(f, 72 + i * 2, 82 + i * 2, arrive)} />)}
+      {geo.partitions.map((s, i) => <Stroke key={i} pts={s} w={geo.wallInner} t={p(f, 72 + i * 3, 86 + i * 3, travel)} />)}
       {geo.trees.slice(1).map(([x, y, r], i) => (
-        <circle key={i} cx={x} cy={y} r={r * settle(p(f, 74 + i * 4, 92 + i * 4))} fill={C.tree} />
+        <circle key={i} cx={x} cy={y} r={r * settle(p(f, 78 + i * 3.25, 93 + i * 3.25))} fill={C.tree} />
       ))}
       {/* 620 px at 3 cm per px = 18.60 m */}
       <g opacity={1 - p(f, 103, 106)} stroke={C.ink} strokeWidth={2.5}>
