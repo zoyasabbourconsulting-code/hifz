@@ -8,7 +8,8 @@
   vstudio.py sheet VIDEO DIR            contact sheets: every shot, and frames around every transition
   vstudio.py qa VIDEO DIR               technical gate on a real render; writes production/qa-report.json
   vstudio.py transcribe AUDIO OUT.json [--lang ar]
-  vstudio.py say TEXT.txt OUT.wav [--pace 1.0]   local Arabic voice (Piper); add tashkeel to TEXT.txt
+  vstudio.py say TEXT.txt OUT.wav [--voice masri|fusha] [--pace 1.05] [--energy .65] [--takes 3]
+      masri: Egyptian dialect, one sentence per line, clearest take kept; fusha: plain MSA, add tashkeel
 Exit code 0 = passed, 1 = a check failed, 2 = usage or missing tool."""
 import argparse, glob, json, math, os, re, shutil, subprocess, sys
 
@@ -219,6 +220,16 @@ def write_transcript(a, dur, m, phrases, words, note):
     print(f'{len(phrases)} phrases, {len(words)} words, {dur:.1f} s -> {a.out}'); return not phrases
 
 def say(a):
+    if a.voice == 'masri':
+        here, m = os.path.dirname(os.path.abspath(__file__)), os.path.join(STUDIO, 'models', 'namaa-egyptian-tts')
+        py, w = os.path.join(STUDIO, 'venv-tts/bin/python'), os.path.join(STUDIO, 'models', 'faster-whisper-large-v3-turbo')
+        if not (os.path.exists(py) and os.path.isdir(m) and os.path.isdir(w)): sys.exit('Egyptian voice missing; run install.sh --all, then install.sh --masri')
+        takes = os.path.splitext(a.out)[0]+'-takes'
+        for f in glob.glob(os.path.join(takes, '[0-9][0-9]-*.wav')): os.remove(f)
+        x = run([py, os.path.join(here, 'masri_tts.py'), m, a.text, takes, str(a.takes), str(a.energy)])
+        if x.returncode: sys.exit(x.stderr[-800:])
+        x = run([venv_python(), os.path.join(here, 'pick_takes.py'), w, a.text, takes, a.out, str(a.pace), '0.16'])
+        print(x.stdout if not x.returncode else x.stderr[-800:]); return bool(x.returncode)
     m = sorted(glob.glob(os.path.join(STUDIO, 'models', 'vits-piper-ar*', '*.onnx')))
     if not m or not venv_python(): sys.exit('no Arabic voice under '+STUDIO+'/models; run install.sh --all')
     x = run([venv_python(), '-m', 'piper', '-m', m[-1], '-i', a.text, '-f', a.out, '--length-scale', str(1/a.pace)])
@@ -231,5 +242,5 @@ if __name__ == '__main__':
     q = S.add_parser('check'); q.add_argument('dir')
     for n in ('sheet', 'qa'): q = S.add_parser(n); q.add_argument('video'); q.add_argument('dir')
     q = S.add_parser('transcribe'); q.add_argument('audio'); q.add_argument('out'); q.add_argument('--lang', default='ar')
-    q = S.add_parser('say'); q.add_argument('text'); q.add_argument('out'); q.add_argument('--pace', type=float, default=1.0)
+    q = S.add_parser('say'); q.add_argument('text'); q.add_argument('out'); q.add_argument('--pace', type=float, default=1.05); q.add_argument('--voice', choices=['masri', 'fusha'], default='masri'); q.add_argument('--energy', type=float, default=.65); q.add_argument('--takes', type=int, default=3)
     A = P.parse_args(); sys.exit(1 if globals()[A.c](A) else 0)

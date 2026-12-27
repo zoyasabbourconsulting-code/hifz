@@ -2,6 +2,7 @@
 # Video Studio installer. Safe to run again: it never deletes or replaces a skill, setting or project it did not create.
 #   bash install.sh              skills + engines + Blender module + fonts
 #   bash install.sh --skills     skills and CLAUDE.md section only (seconds)
+#   bash install.sh --masri      Egyptian Arabic voice (about 9 GB, needs uv; run --all first)
 #   bash install.sh --all        also the Whisper model (up to 1.6 GB download) and Baku (Linux x64, signed release)
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -25,6 +26,17 @@ let t=fs.existsSync(p)?fs.readFileSync(p,'utf8'):'';const re=/<!-- video-studio:
 if(t&&!fs.existsSync(p+'.before-video-studio'))fs.writeFileSync(p+'.before-video-studio',t);
 t=re.test(t)?t.replace(re,()=>sec):(t.trim()?t.trimEnd()+'\n\n':'')+sec+'\n';fs.writeFileSync(p,t);console.log('ok, other instructions untouched');
 JS
+
+# Egyptian voice: about 9 GB, so only on request (install.sh --masri)
+if [ "$MODE" = --masri ]; then
+  D="$STUDIO/models/namaa-egyptian-tts"; mkdir -p "$D"
+  [ -x "$STUDIO/venv-tts/bin/python" ] || uv venv -q --python 3.11 "$STUDIO/venv-tts"
+  uv pip install -q --python "$STUDIO/venv-tts/bin/python" chatterbox-tts==0.1.7 'setuptools<81'
+  get() { [ -s "$D/$2" ] || { curl -fsSL --retry 5 --retry-all-errors -o "$D/$2.part" "https://huggingface.co/$1/resolve/main/$2" && mv "$D/$2.part" "$D/$2"; }; }
+  for f in conds.pt s3gen.safetensors t3_mtl23ls_v2.safetensors ve.safetensors; do get NAMAA-Space/NAMAA-Egyptian-TTS $f; done
+  get ResembleAI/chatterbox grapheme_mtl_merged_expanded_v1.json
+  echo "Egyptian voice ready"; exit 0
+fi
 
 say "Official skills (only the ones that are missing)"
 cd "$STUDIO"
